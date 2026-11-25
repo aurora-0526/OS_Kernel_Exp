@@ -43,7 +43,7 @@ make check
 
 ## 实验要求
 
-* 根据[export](../export.md)导出符号[ipc_obtain_object_check](https://elixir.bootlin.com/linux/v6.6/source/ipc/util.c#L650)。
+* 根据[export](../export.md)导出符号[ipc_obtain_object_check](https://elixir.bootlin.com/linux/v6.0/source/ipc/util.c#L650)。
 * 根据[cheat_ipc.c](./cheat_ipc.c)中的TODO完善代码，并按照如上流程执行后可以得到：
 
 ```bash
@@ -56,13 +56,12 @@ user@kernel:~/CheatIPC$ make run
 sender: qid=0
 user@kernel:~/CheatIPC$ make load QID=0
 sudo insmod cheat_ipc.ko qid=0
-[   35.854352][ T7923] cheat_ipc: loading out-of-tree module taints kernel.
-[   35.854680][ T7923] cheat_ipc: module verification failed: signature and/or required key missing - tl
-[   35.855265][ T7923] cheat_ipc: found task! pid=7914, comm=sender
-[   35.855556][ T7923] cheat_ipc: good -> bad
-[   35.855758][ T7923] cheat_ipc: good -> bad
-[   35.855958][ T7923] cheat_ipc: good -> bad
-[   35.856157][ T7923] cheat_ipc: good -> bad
+[   91.158576] cheat_ipc: loading out-of-tree module taints kernel.
+[   91.194167] cheat_ipc: found task! pid=250, comm=sender
+[   91.195639] cheat_ipc: good -> bad
+[   91.196596] cheat_ipc: good -> bad
+[   91.197234] cheat_ipc: good -> bad
+[   91.197935] cheat_ipc: good -> bad
 user@kernel:~/CheatIPC$ make check  # 此时receiver还未接收消息
 FAIL
 user@kernel:~/CheatIPC$ make check  # receiver接收到消息，实验通过
