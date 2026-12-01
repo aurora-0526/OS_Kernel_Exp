@@ -30,7 +30,15 @@ int main(int argc, char **argv) {
     }
     int master_fd = atoi(argv[1]);
 
-    signal(SIGUSR1, sigusr1_handler);
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = sigusr1_handler;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_RESTART;
+    if (sigaction(SIGUSR1, &sa, NULL) < 0) {
+        perror("sigaction");
+        exit(1);
+    }
 
     if (shmsem_init(SHM_KEY, SEM_KEY) < 0) exit(1);
     if (msgqueue_init(MSG_KEY) < 0) exit(1);

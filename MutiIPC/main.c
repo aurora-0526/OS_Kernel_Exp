@@ -66,7 +66,7 @@ int main(int argc, char **argv) {
             /* child: 关闭其他 fds，保留自己的写端并 exec worker */
             char fdarg[32];
             snprintf(fdarg, sizeof(fdarg), "%d", pipes_fd[i][1]);
-            for (int j = 0; j < WORKER_COUNT; ++j) {
+            for (int j = 0; j <= i; ++j) {
                 close(pipes_fd[j][0]);
                 if (j != i) close(pipes_fd[j][1]);
             }
