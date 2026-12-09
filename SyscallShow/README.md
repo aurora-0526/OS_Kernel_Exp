@@ -7,7 +7,7 @@
 * 启动qemu运行编译好的内核。
 
 ```bash
-./run v6.6 x86_64 focal
+./run v6.0 i386 buster 
 ```
 
 * 用户为user，无密码。
@@ -39,19 +39,18 @@ make load
 ``` bash
 user@kernel:~/SyscallShow$ make load
 sudo insmod syscall_show.ko
-[  187.017119][ T7901] syscall_show: loading out-of-tree module taints kernel.
-[  187.017896][ T7901] syscall_show: module verification failed: signature and/or required key missing - tainl
-[  187.019078][ T7901] print_syscalls: module init
-[  187.019575][ T7901] print_syscalls: sys_call_table at ffffffff83e00240
-[  187.019962][ T7901] syscall[  0] = ffffffff814b3590 -> __x64_sys_read+0x0/0x20
-[  187.020311][ T7901] syscall[  1] = ffffffff814b36b0 -> __x64_sys_write+0x0/0x20
-[  187.020669][ T7901] syscall[  2] = ffffffff814b03f0 -> __x64_sys_open+0x0/0x90
-[  187.021024][ T7901] syscall[  3] = ffffffff814b0b30 -> __x64_sys_close+0x0/0x80
-[  187.021382][ T7901] syscall[  4] = ffffffff814baf30 -> __x64_sys_newstat+0x0/0x20
-[  187.021745][ T7901] syscall[  5] = ffffffff814bafd0 -> __x64_sys_newfstat+0x0/0x10
-[  187.022108][ T7901] syscall[  6] = ffffffff814baf60 -> __x64_sys_newlstat+0x0/0x20
-[  187.022471][ T7901] syscall[  7] = ffffffff814cfd90 -> __x64_sys_poll+0x0/0x130
-[  187.022826][ T7901] syscall[  8] = ffffffff814b2370 -> __x64_sys_lseek+0x0/0x20
-[  187.023175][ T7901] syscall[  9] = ffffffff810d1170 -> __x64_sys_mmap+0x0/0x40
+[   65.164571] syscall_show: loading out-of-tree module taints kernel.
+[   65.200411] syscall_show: module init
+[   65.328787] syscall_show: sys_call_table at 21f708b3
+[   65.329587] syscall[  0] = a4d7b572 -> __do_sys_restart_syscall+0x0/0x20
+[   65.329587] syscall[  1] = a6a0a0df -> __ia32_sys_exit+0x0/0x10
+[   65.334123] syscall[  2] = 7349d703 -> __do_sys_fork+0x0/0x50
+[   65.336288] syscall[  3] = a8c56afc -> __ia32_sys_read+0x0/0x20
+[   65.338348] syscall[  4] = 0b590d8b -> __ia32_sys_write+0x0/0x20
+[   65.340580] syscall[  5] = 8d00bd53 -> __ia32_sys_open+0x0/0xb0
+[   65.343995] syscall[  6] = 783ed756 -> __ia32_sys_close+0x0/0x40
+[   65.345977] syscall[  7] = 8e24dfe3 -> __ia32_sys_waitpid+0x0/0x20
+[   65.346679] syscall[  8] = 4b0457b1 -> __ia32_sys_creat+0x0/0x70
+[   65.353941] syscall[  9] = c6aef8c2 -> __ia32_sys_link+0x0/0x50
 ...
 ```
