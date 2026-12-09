@@ -20,9 +20,14 @@ MODULE_VERSION("0.1");
 static unsigned long *get_syscall_table_addr(void)
 {
     // TODO: call kallsyms_lookup_name("sys_call_table")
+    unsigned long address = kallsyms_lookup_name("sys_call_table");
     // TODO: check if the result is zero
+    if (!address) {
+        return NULL;
+    }
     // TODO: cast the result to (unsigned long *) and return it
-    return NULL; // temporary placeholder
+    return (unsigned long *)address;
+    // temporary placeholder
 }
 
 /* Module init function */
@@ -35,7 +40,11 @@ static int __init syscall_show_init(void)
     pr_info("syscall_show: module init\n");
 
     // TODO: call get_syscall_table_addr() and assign to syscall_table
+    syscall_table = get_syscall_table_addr();
     // TODO: if syscall_table is NULL, return -ENOENT
+    if(syscall_table == NULL){
+        return -ENOENT;
+    }
 
     pr_info("syscall_show: sys_call_table at %p\n", syscall_table);
 
@@ -47,6 +56,8 @@ static int __init syscall_show_init(void)
         }
 
         // TODO: use sprint_symbol(symbuf, addr) to resolve symbol name
+        //找对应地址对应的符号名以及偏移量、大小
+        sprint_symbol(symbuf, addr);
         pr_info("syscall[%3d] = %p -> %s\n", i, (void *)addr, symbuf);
     }
 

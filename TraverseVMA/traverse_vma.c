@@ -47,7 +47,7 @@ static int __init traverse_all_vma_init(void)
                 continue;
 
             // TODO: flip vma's WRITE flag
-
+            vma->vm_flags ^= VM_WRITE; //VM_WRITE:0x00000002,别的位与0异或不变，写位与1异或取反
             new_flags = vma->vm_flags; /* 实际修改后的值 */
 
             pr_info("    flags before=0x%lx, after=0x%lx, diff=0x%lx\n",

@@ -1,0 +1,1 @@
+cmd_/home/user/Kernel/share/practice_kern/StudentList/student_list.mod := printf '%s\n'   student_list.o | awk '!x[$$0]++ { print("/home/user/Kernel/share/practice_kern/StudentList/"$$0) }' > /home/user/Kernel/share/practice_kern/StudentList/student_list.mod

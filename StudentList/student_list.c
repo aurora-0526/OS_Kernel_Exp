@@ -53,69 +53,171 @@ static inline int get_college(int id) { return (id / 1000) % 1000; }
 static inline unsigned int grade_hashfn(int grade) { return grade & (GRADE_BUCKETS - 1); }
 static inline unsigned int college_hashfn(int college) { return college & (COLLEGE_BUCKETS - 1); }
 
+static void remove_score_node(struct student *stu);
+static void update_student_score(struct student *stu, int score);
+
 static void init(void)
 {
     /* TODO: initialize hash tables, IDR, KFIFO, and rbtree */
+    //初始化哈希表
+    for(int i=0;i<GRADE_BUCKETS;i++){
+        INIT_HLIST_HEAD(&grade_table[i]);
+    }
+    for(int i=0;i<COLLEGE_BUCKETS;i++){
+        INIT_HLIST_HEAD(&college_table[i]);
+    }
+    //初始化IDR
+    idr_init(&student_idr);
+    //初始化KFIFO
+    INIT_KFIFO(score_fifo);
+    //初始化rbtree
+    //static struct rb_root score_root = RB_ROOT;
 }
 
 static struct student *create_student(int id, const char *name)
 {
     struct student *stu;
     /* TODO: allocate and initialize a student struct; set score to -1 */
+    stu=kmalloc(sizeof(struct student), GFP_KERNEL);//GFP_KERNEL是内存分配标志
+    if(!stu){
+        return NULL;
+    }
+    stu->id=id;
+    strncpy(stu->name,name,sizeof(stu->name)-1);
+    stu->name[sizeof(stu->name)-1]='\0';//保证字符串以'\0'结尾
+    stu->score=-1;
+    stu->idr_id=-1;
+    INIT_LIST_HEAD(&stu->list);
     return stu;
 }
 
 static void add_student(struct student *stu)
 {
     /* TODO: allocate an IDR ID and add the student to all indexes */
+    int idr_id;
+    int grade,college;
+    //分配IDR_ID并关联stu指针,end=0表示不限制最大值
+    idr_id=idr_alloc(&student_idr,stu,0,0,GFP_KERNEL);
+    if(idr_id<0){
+        pr_err("idr_alloc failed\n");
+        kfree(stu);
+        return;
+    }
+    stu->idr_id=idr_id;
+    //添加到链表
+    list_add_tail(&stu->list,&student_list);
+    //加入年级哈希表
+    grade=get_grade(stu->id);
+    hlist_add_head(&stu->hnode_grade,&grade_table[grade_hashfn(grade)]);
+    //加入学院哈希表    
+    college=get_college(stu->id);
+    hlist_add_head(&stu->hnode_college,&college_table[college_hashfn(college)]);
 }
 
 static void del_student(struct student *stu)
 {
     /* TODO: remove the student from all indexes and free it */
+    list_del(&stu->list);
+    hlist_del(&stu->hnode_grade);
+    hlist_del(&stu->hnode_college);
+    if(stu->score!=-1){//如果加入了红黑树，移除
+        remove_score_node(stu);
+    }
+    if(stu->idr_id>=0){
+        idr_remove(&student_idr,stu->idr_id);
+    }
+    kfree(stu);
 }
 
 static struct student *find_by_id(int id)
 {
     /* TODO: find a student by student ID */
+    struct student *stu;
+    list_for_each_entry(stu,&student_list,list){//遍历外层student对象
+        if(stu->id==id){
+            return stu;
+        }
+    }
     return NULL;
 }
 
 static struct student *find_by_idr_id(int idr_id)
 {
     /* TODO: find a student by IDR ID */
-    return NULL;
+    //按id返回关联对象指针
+    return idr_find(&student_idr,idr_id);
 }
 
 static void enqueue_score(const struct student_score *score)
 {
     /* TODO: validate and enqueue a score record to KFIFO */
+    if(kfifo_in(&score_fifo,score,1)!=1){
+        pr_warn("score fifo full,drop,event\n");
+    }
 }
 
 static void dequeue_score(void)
 {
     /* TODO: process all queued score events in FIFO order */
+    struct student_score event;
+    struct student *stu;
+    //按照先进先出的顺序处理成绩记录，并更新学生成绩
+    while(kfifo_get(&score_fifo,&event)==1){
+        stu=find_by_idr_id(event.idr_id);
+        if(stu){
+            update_student_score(stu,event.score);
+        }
+    }
 }
 
 static void insert_score_node(struct student *stu)
 {
     /* TODO: insert the student into the score rbtree */
+    struct rb_node **new=&score_root.rb_node,*parent=NULL;
+
+    while(*new){
+        struct student *this=rb_entry(*new,struct student,score_node);
+        parent=*new;
+        //成绩高的在右子树，成绩低的在左子树，如果成绩相同，则按IDR_ID排序
+        if(stu->score<this->score||(stu->score==this->score&&stu->idr_id<this->idr_id)){
+            new=&(*new)->rb_left;
+        }
+        else{
+            new=&(*new)->rb_right;
+        }
+    }
+    //链接新节点
+    rb_link_node(&stu->score_node,parent,new);
+    //重新平衡红黑树
+    rb_insert_color(&stu->score_node,&score_root);
 }
 
 static void remove_score_node(struct student *stu)
 {
     /* TODO: remove the student from the score rbtree */
+    rb_erase(&stu->score_node,&score_root);
 }
 
 static void update_student_score(struct student *stu, int score)
 {
     /* TODO: update the score and maintain the rbtree */
+    //如果这个学生原来有成绩，先从红黑树中移除
+    if(stu->score!=-1){
+        remove_score_node(stu);
+    }
+    stu->score=score;
+    insert_score_node(stu);
 }
 
 static struct student *find_top_student(void)
 {
     /* TODO: return the student with the highest score */
-    return NULL;
+    //最右节点为成绩最高的同学
+    struct rb_node *node=rb_last(&score_root);
+    if(!node){
+        return NULL;
+    }
+    return rb_entry(node,struct student,score_node);
 }
 
 /* ---------------- IOCTL 定义 ---------------- */

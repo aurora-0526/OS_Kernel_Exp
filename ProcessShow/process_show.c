@@ -3,6 +3,7 @@
 #include <linux/module.h>
 #include <linux/sched.h>    // 包含 task_struct 定义
 #include <linux/sched/signal.h> // 包含进程遍历宏
+#include <linux/thread_info.h>
 
 // 将进程状态转换为可读字符串
 static const char* get_task_state(long state) {
@@ -25,15 +26,20 @@ static const char* get_task_state(long state) {
 // 遍历进程链表并打印信息
 static void print_processes(void) {
     struct task_struct *task;
-
+    struct thread_info *tinfo;
     // 使用 RCU 安全的方式遍历所有进程
     rcu_read_lock();
     for_each_process(task) {
-        printk(KERN_INFO "PID: %-6d | State: %-16s | Command: %s\n",
+        printk(KERN_INFO "PID: %-5d|State: %-16s|Command: %s|EUID: %-5u|EGID: %-5u|PPID : %-6d\n",
                task->pid,
                get_task_state(task->__state),
-               task->comm);
+               task->comm,
         // TODO: print more info
+               task->cred->euid.val,//kuid_t是一个结构体，里面有一个uid_t的成员val
+               task->cred->egid.val,
+               task->parent?task->parent->pid:0);
+        tinfo = task_thread_info(task);//返回task->thread_info结构体的地址
+        printk(KERN_INFO "Thread_info: addr=%px,flags=0x%lx,syscall_work=0x%lx\n",tinfo,tinfo->flags,tinfo->syscall_work);
     }
     rcu_read_unlock();
 }

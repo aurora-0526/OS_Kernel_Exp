@@ -1,0 +1,1 @@
+cmd_/home/user/Kernel/share/practice_kern/MemoryStatus/modules.order := {   echo /home/user/Kernel/share/practice_kern/MemoryStatus/mem_stat.ko; :; } | awk '!x[$$0]++' - > /home/user/Kernel/share/practice_kern/MemoryStatus/modules.order

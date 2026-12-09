@@ -49,6 +49,12 @@ static int __init sched_observer_init(void) {
             return PTR_ERR(threads[i].task);
         }
         kthread_bind(threads[i].task, 0);  // 将线程绑定到同一个cpu
+        if(i==0){
+            set_user_nice(threads[i].task, -20);  //设置0线程优先级为最高
+        }
+        else{
+            set_user_nice(threads[i].task, 19);  //设置1线程优先级为最低
+        }
         wake_up_process(threads[i].task);
 
         // TODO: set thread priority

@@ -30,6 +30,27 @@ static int hide_target_vma(struct task_struct *task)
     
     for (vma = mm->mmap; vma; vma = vma->vm_next) {
         // TODO: 隐藏第一个可执行 VMA（代码段）
+        //检查是否为可执行的并且当前没有找到
+        if((vma->vm_flags&VM_EXEC)&&!found){
+            //从双向链表中移除该 VMA
+            if(vma->vm_prev){
+                vma->vm_prev->vm_next=vma->vm_next;
+            }
+            else{
+                mm->mmap=vma->vm_next;
+            }
+            if(vma->vm_next){
+                vma->vm_next->vm_prev=vma->vm_prev;
+            }
+            //从红黑树中移除该vma
+            rb_erase(&vma->vm_rb,&mm->mm_rb);
+
+            //更新vma计数
+            mm->map_count--;
+            //已找到第一个可执行的vma，found设置为1
+            found=1;
+            break;
+        }
     }
 
     up_write(&mm->mmap_lock);

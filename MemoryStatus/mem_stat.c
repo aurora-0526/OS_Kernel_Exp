@@ -57,6 +57,36 @@ static void traverse_all_pages(void)
             page = pfn_to_page(pfn);
 
             /* TODO: classify page and update relevant counters */
+            //检查是否为空闲页，用伙伴系统的空闲链表检查
+            if(PageBuddy(page)){
+                free_pages++;
+                continue; //空闲页不再检查其他属性
+            }
+            //检查是否为Slab分配器使用的页
+            if(PageSlab(page)){
+                slab_pages++;
+                continue;
+            }
+            //检查是否为匿名页
+            if(PageAnon(page)){
+                anon_pages++;
+            }
+            //检查是否为文件页(如果它不是匿名页且有映射对象，则是文件页)
+            else if(page->mapping){
+                file_pages++;
+            }
+            //检查是否为脏页
+            if(PageDirty(page)){
+                dirty_pages++;
+            }
+            //检查是否为写回页
+            if(PageWriteback(page)){
+                writeback_pages++;
+            }
+            //检查是否为LRU
+            if(PageLRU(page)){
+                lru_pages++;
+            }
         }
     }
 
@@ -80,6 +110,18 @@ static void show_vmas(struct mm_struct *mm)
     pr_info("[memory_status] ===== Traverse VMA =====\n");
 
     /* TODO: iterate VMAs and print basic info */
+    vma = mm -> mmap;
+    while(vma){
+        const char *filename = "(null)";
+        if (vma->vm_file) {
+            filename = vma->vm_file->f_path.dentry->d_name.name;
+        }
+
+        pr_info("VMA: 0x%lx - 0x%lx, flags=0x%lx, anon=%d, file=%s\n",
+                vma->vm_start, vma->vm_end, vma->vm_flags,
+                vma_is_anonymous(vma), filename);
+        vma = vma->vm_next;
+    }
 }
 
 static void traverse_page_table(struct mm_struct *mm)
@@ -88,12 +130,46 @@ static void traverse_page_table(struct mm_struct *mm)
     unsigned long mapped_pages = 0;
     const unsigned long end = mm->task_size;
 
+    pgd_t *pgd;
+    p4d_t *p4d;
+    pud_t *pud;
+    pmd_t *pmd;
+    pte_t *pte;
+
     pr_info("[memory_status] ===== Page Table Walk (partial) =====\n");
 
     for (addr = 0; addr < end; addr += PAGE_SIZE) {
         /* TODO: walk the page table and count mapped pages
          * Reminder: use pte_offset_map() to access PTEs safely
          */
+        //找到对应的在页全局目录中的目录项
+        pgd = pgd_offset(mm, addr);
+        //检查这个目录项是不是空的或者是损坏的
+        if (pgd_none(*pgd) || pgd_bad(*pgd))
+            continue;
+        //找到对应的在页四级目录中的目录项
+        p4d = p4d_offset(pgd, addr);
+        if (p4d_none(*p4d) || p4d_bad(*p4d))
+            continue;
+        //找到对应的在页上级目录中的目录项
+        pud = pud_offset(p4d, addr);
+        if (pud_none(*pud) || pud_bad(*pud))
+            continue;
+        //找到对应的在页中间目录中的目录项
+        pmd = pmd_offset(pud, addr);
+        if (pmd_none(*pmd) || pmd_bad(*pmd))
+            continue;
+        //找到对应的在页表的表项
+        pte = pte_offset_map(pmd, addr);
+        //pte_present检查这个虚拟地址有没有真正映射到物理内存上
+        if (pte && pte_present(*pte)) {
+            unsigned long pfn = pte_pfn(*pte);
+            mapped_pages++;
+            pr_info("VA 0x%lx -> PFN 0x%lx (PA 0x%llx)\n", 
+                        addr, pfn, (unsigned long long)pfn << PAGE_SHIFT);
+        }
+        if (pte)
+            pte_unmap(pte);
     }
 
     pr_info("[memory_status] Mapped pages: %lu\n", mapped_pages);

@@ -1,0 +1,1 @@
+cmd_/home/user/Kernel/share/practice_kern/ProcessShow/modules.order := {   echo /home/user/Kernel/share/practice_kern/ProcessShow/process_show.ko; :; } | awk '!x[$$0]++' - > /home/user/Kernel/share/practice_kern/ProcessShow/modules.order

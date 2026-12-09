@@ -1,0 +1,1 @@
+cmd_/home/user/Kernel/share/practice_kern/CheatIPC/Module.symvers := sed 's/ko$$/o/' /home/user/Kernel/share/practice_kern/CheatIPC/modules.order | scripts/mod/modpost    -o /home/user/Kernel/share/practice_kern/CheatIPC/Module.symvers -e    -w -T -

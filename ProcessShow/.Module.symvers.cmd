@@ -1,0 +1,1 @@
+cmd_/home/user/Kernel/share/practice_kern/ProcessShow/Module.symvers := sed 's/ko$$/o/' /home/user/Kernel/share/practice_kern/ProcessShow/modules.order | scripts/mod/modpost    -o /home/user/Kernel/share/practice_kern/ProcessShow/Module.symvers -e    -w -T -

@@ -1,0 +1,1 @@
+cmd_/home/user/Kernel/share/practice_kern/StudentList/modules.order := {   echo /home/user/Kernel/share/practice_kern/StudentList/student_list.ko; :; } | awk '!x[$$0]++' - > /home/user/Kernel/share/practice_kern/StudentList/modules.order
