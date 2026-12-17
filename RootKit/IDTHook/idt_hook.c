@@ -22,7 +22,15 @@ static irqreturn_t keylog_irq_handler(int irq, void *dev)
     unsigned char scancode;
 
     // TODO: 从键盘控制器端口读取扫描码
-
+    if(irq == 1){
+        //0x64是键盘控制器状态端口，bit0=1表示输出缓冲区有数据，此时再读
+        //0x60是数据端口，读取它获得扫描码
+        //inb-从指定的 I/O 端口读取1个字节返回
+        if(inb(0x64) & 0x01){ 
+            scancode = inb(0x60); 
+            printk(KERN_INFO "keylog: scancode=0x%02x\n", scancode);
+        }
+    }
     /* 不阻止其他共享此 IRQ 的处理器 */
     return IRQ_NONE;
 }

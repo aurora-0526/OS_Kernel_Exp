@@ -1,0 +1,1 @@
+cmd_/home/user/Kernel/share/practice_kern/RootKit/IDTHook/modules.order := {   echo /home/user/Kernel/share/practice_kern/RootKit/IDTHook/idt_hook.ko; :; } | awk '!x[$$0]++' - > /home/user/Kernel/share/practice_kern/RootKit/IDTHook/modules.order
